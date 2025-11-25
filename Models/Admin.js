@@ -33,6 +33,6 @@ const adminSchema = new mongoose.Schema({
     }
 });
 
-// Safe Mode
+// Safe Mode: Prevent OverwriteModelError
 const Admin = mongoose.models.Admin || mongoose.model('Admin', adminSchema);
 module.exports = Admin;

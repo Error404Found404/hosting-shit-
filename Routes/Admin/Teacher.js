@@ -8,22 +8,41 @@ const {
     getTeacherById,
     createTeacher,
     updateTeacher,
-    deleteTeacher
+    deleteTeacher,
+    addSubjectsToTeacher,
+    removeSubjectsFromTeacher,
+    updateTeacherSubjects,
+    getTeachersBySubject
 } = require('../../Controller/Admin/TeacherController');
+
+// Import validation middleware
+const { validateTeacherData } = require('../../Middleware/validation');
 
 //  Get all teachers
 router.get("/", auth.requireAuth, getAllTeachers);
 
-//  Get single teacher by teachersID
+//  Get single teacher by teacherID
 router.get("/:id", auth.requireAuth, getTeacherById);
 
-//  Create a new teacher
-router.post("/", auth.requireAuth, createTeacher);
+//  Get teachers by subject
+router.get("/subject/:subject", auth.requireAuth, getTeachersBySubject);
 
-//  Update a teacher by teachersID
+//  Create a new teacher with enhanced validation
+router.post("/", auth.requireAuth, validateTeacherData, createTeacher);
+
+//  Update a teacher by teacherID
 router.patch("/:id", auth.requireAuth, updateTeacher);
 
-//  Delete a teacher by teachersID
+//  Add subjects to teacher
+router.post("/:id/subjects", auth.requireAuth, addSubjectsToTeacher);
+
+//  Remove subjects from teacher
+router.delete("/:id/subjects", auth.requireAuth, removeSubjectsFromTeacher);
+
+//  Update all teacher subjects (replace)
+router.put("/:id/subjects", auth.requireAuth, updateTeacherSubjects);
+
+//  Delete a teacher by teacherID
 router.delete("/:id", auth.requireAuth, deleteTeacher);
 
 module.exports = router;

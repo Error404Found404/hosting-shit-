@@ -79,7 +79,7 @@ exports.requireGuest = async (req, res, next) => {
             const decoded = verifyToken(token);
 
             // Check if admin exists
-            const admin = await Admin.findById(decoded.adminId);
+            const admin = await Admin.findOne({ adminID: decoded.adminID });
 
             if (admin) {
                 // Valid token and admin exists - they're already logged in

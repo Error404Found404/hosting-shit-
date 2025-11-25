@@ -1,42 +1,73 @@
 const mongoose = require('mongoose');
 
-// Schema of Teacher
+// Enhanced Teacher Schema
 const teacherSchema = new mongoose.Schema({
     teacherID: {
         type: String,
         required: true,
-        unique: true
+        unique: true,
+        trim: true,
+        uppercase: false
     },
     firstName: {
         type: String,
-        required: true
+        required: true,
+        trim: true
     },
     lastName: {
-        type: String
-    },
-    Address: {
         type: String,
-        required: true
+        trim: true,
+        default: ''
+    },
+    name: {
+        type: String,
+        trim: true
+    },
+    address: {
+        type: String,
+        required: true,
+        trim: true
     },
     email: {
         type: String,
         required: true,
-        unique: true
+        unique: true,
+        lowercase: true,
+        trim: true,
+        match: /^[^\s@]+@[^\s@]+\.[^\s@]+$/
     },
     phone: {
         type: String,
-        required: true
+        required: true,
+        trim: true
     },
-    subject: {
+    department: {
         type: String,
-        required: true
+        required: true,
+        trim: true
     },
+    subjects: [{
+        type: String,
+        required: true,
+        trim: true
+    }],
     assignedClasses: [{
-        type: String
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Class'
     }],
     password: {
         type: String,
-        required: true
+        required: true,
+        minlength: 6
+    },
+    hireDate: {
+        type: Date,
+        default: Date.now
+    },
+    status: {
+        type: String,
+        enum: ['active', 'inactive'],
+        default: 'active'
     },
     sessionExpiry: {
         type: Date,
@@ -49,6 +80,15 @@ const teacherSchema = new mongoose.Schema({
 }, {
     timestamps: true
 });
+
+// Virtual for full name
+teacherSchema.virtual('fullName').get(function() {
+    return `${this.firstName} ${this.lastName || ''}`.trim();
+});
+
+// Ensure virtual fields are included in JSON output
+teacherSchema.set('toJSON', { virtuals: true });
+teacherSchema.set('toObject', { virtuals: true });
 
 // Safe Mode
 const Teacher = mongoose.models.Teacher || mongoose.model('Teacher', teacherSchema);

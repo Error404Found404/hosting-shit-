@@ -40,28 +40,50 @@ app.use((req, res, next) => {
 app.use(express.json());
 app.use(express.urlencoded({ extended: true })); // Added to handle URL-encoded data
 app.use(cookieParser()); // Parse cookies
-// CORS configuration - secure by default
-const corsOrigin = (origin, callback) => {
-  const allowedOrigins = process.env.ALLOWED_ORIGINS ?
-    process.env.ALLOWED_ORIGINS.split(',') :
-    ['http://localhost:5000', 'http://localhost:5001', 'http://localhost:3000', 'http://localhost:3001'];
-  
-  // Allow requests with no origin (e.g., mobile apps, Postman)
-  if (!origin) return callback(null, true);
-  
-  if (allowedOrigins.indexOf(origin) !== -1 || process.env.NODE_ENV === 'development') {
-    callback(null, true);
-  } else {
-    callback(new Error('Not allowed by CORS'));
-  }
+// Fixed CORS configuration with explicit preflight handling
+const corsOptions = {
+  origin: function (origin, callback) {
+    // Allow requests with no origin (like mobile apps or curl requests)
+    if (!origin) return callback(null, true);
+    
+    // List of allowed origins
+    const allowedOrigins = [
+      'http://localhost:3000',
+      'http://localhost:3001',
+      'http://localhost:5173', // Vite dev server
+      'http://127.0.0.1:3000',
+      'http://127.0.0.1:3001',
+      'http://127.0.0.1:5173'
+    ];
+    
+    // Check if origin is in allowed list
+    if (allowedOrigins.indexOf(origin) !== -1) {
+      console.log('✅ CORS: Allowing origin:', origin);
+      callback(null, true);
+    } else {
+      console.log('❌ CORS: Blocked origin:', origin);
+      callback(new Error('Not allowed by CORS'));
+    }
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+  exposedHeaders: ['Content-Length', 'Authorization'],
+  maxAge: 86400 // 24 hours
 };
 
-app.use(cors({
-    origin: corsOrigin,
-    credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization']
-}));
+app.use(cors(corsOptions));
+
+// CRITICAL: Global OPTIONS handling for ALL API routes - positioned AFTER CORS middleware
+app.options('*', (req, res) => {
+  console.log('📡 CORS Preflight request for:', req.url, 'from origin:', req.headers.origin);
+  res.header('Access-Control-Allow-Origin', req.headers.origin || '*');
+  res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+  res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
+  res.header('Access-Control-Allow-Credentials', 'true');
+  res.header('Access-Control-Max-Age', '86400');
+  res.status(200).end();
+});
 
 // Serve static files from public directory
 app.use(express.static(path.join(__dirname, 'public')));
@@ -116,6 +138,10 @@ const AdminTeachers = require('./Routes/Admin/Teacher');
 const AdminClasses = require('./Routes/Admin/Class');
 const AdminCalendar = require('./Routes/Admin/Calendar');
 const AdminAudit = require('./Routes/Admin/Audit');
+const AdminDashboard = require('./Routes/Admin/Dashboard');
+const AdminMarks = require('./Routes/Admin/Marks');
+const AdminAttendance = require('./Routes/Admin/Attendance');
+const AdminNotices = require('./Routes/Admin/Notice');
 
 app.use('/api/admin', AdminAuth);
 app.use('/api/admin/students', AdminStudents);
@@ -123,6 +149,10 @@ app.use('/api/admin/teachers', AdminTeachers);
 app.use('/api/admin/classes', AdminClasses);
 app.use('/api/admin/calendar', AdminCalendar);
 app.use('/api/admin/audit', AdminAudit);
+app.use('/api/admin/dashboard', AdminDashboard);
+app.use('/api/admin/marks', AdminMarks);
+app.use('/api/admin/attendance', AdminAttendance);
+app.use('/api/admin/notices', AdminNotices);
 
 console.log('✅ Admin routes loaded');
 
